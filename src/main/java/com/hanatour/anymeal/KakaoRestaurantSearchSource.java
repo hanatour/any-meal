@@ -6,11 +6,8 @@ import com.hanatour.anymeal.geocalc.Point;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.security.SecureRandom;
@@ -25,7 +22,7 @@ import java.util.Optional;
 public final class KakaoRestaurantSearchSource implements RestaurantSearchSource {
 
     private static final SecureRandom secureRandom = new SecureRandom();
-    private static final RestTemplate restTemplate = new RestTemplate();
+    private static final RestClient restClient = RestClient.create();
 
     private final String kakaoRestapiKey;
 
@@ -80,10 +77,6 @@ public final class KakaoRestaurantSearchSource implements RestaurantSearchSource
             String categoryCode, int page) {
         log.debug("getRestaurantNear point: {}, sort: {}, radius: {}, categoryCode: {}, page: {}",
                 point, sort, radius, categoryCode, page);
-        final var headers = new HttpHeaders();
-        headers.set("Authorization", "KakaoAK " + kakaoRestapiKey);
-        final var entity = new HttpEntity<>(headers);
-
         final var url = "https://dapi.kakao.com/v2/local/search/category.json";
         final var builder = UriComponentsBuilder.fromUriString(url)
                 .queryParam("x", point.longitude)
@@ -93,9 +86,10 @@ public final class KakaoRestaurantSearchSource implements RestaurantSearchSource
                 .queryParam("category_group_code", categoryCode)
                 .queryParam("page", page);
 
-        final var response = restTemplate.exchange(builder.toUriString(),
-                HttpMethod.GET, entity, CategoryResponse.class);
-
-        return response.getBody();
+        return restClient.get()
+                .uri(builder.toUriString())
+                .header("Authorization", "KakaoAK " + kakaoRestapiKey)
+                .retrieve()
+                .body(CategoryResponse.class);
     }
 }

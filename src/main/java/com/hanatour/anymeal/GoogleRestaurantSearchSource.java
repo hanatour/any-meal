@@ -8,11 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,16 +39,16 @@ public final class GoogleRestaurantSearchSource implements RestaurantSearchSourc
     private static final double MAX_CENTER_JITTER_METERS = 500.0;
     private static final double EARTH_RADIUS_METERS = 6_371_000.0;
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final String apiKey;
 
     @Autowired
     public GoogleRestaurantSearchSource(@Value("${anymeal.google-api-key:}") String apiKey) {
-        this(new RestTemplate(), apiKey);
+        this(RestClient.create(), apiKey);
     }
 
-    GoogleRestaurantSearchSource(RestTemplate restTemplate, String apiKey) {
-        this.restTemplate = restTemplate;
+    GoogleRestaurantSearchSource(RestClient restClient, String apiKey) {
+        this.restClient = restClient;
         this.apiKey = apiKey != null ? apiKey.trim() : "";
     }
 
@@ -82,14 +80,14 @@ public final class GoogleRestaurantSearchSource implements RestaurantSearchSourc
                 languageCode
             );
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("X-Goog-Api-Key", apiKey);
-            headers.set("X-Goog-FieldMask", FIELD_MASK);
-
-            HttpEntity<SearchNearbyRequest> entity = new HttpEntity<>(request, headers);
-            var response = restTemplate.postForEntity(API_URL, entity, GoogleNearbySearchResponse.class);
-            GoogleNearbySearchResponse body = response.getBody();
+            GoogleNearbySearchResponse body = restClient.post()
+                .uri(API_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-Goog-Api-Key", apiKey)
+                .header("X-Goog-FieldMask", FIELD_MASK)
+                .body(request)
+                .retrieve()
+                .body(GoogleNearbySearchResponse.class);
             if (body == null || body.places() == null || body.places().isEmpty()) {
                 return Optional.empty();
             }

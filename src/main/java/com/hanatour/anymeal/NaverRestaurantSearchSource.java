@@ -5,11 +5,8 @@ import com.hanatour.anymeal.naver.NaverLocalResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -26,7 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
 @RegisterReflectionForBinding(NaverLocalResponse.class)
 public final class NaverRestaurantSearchSource implements RestaurantSearchSource {
 
-    private static final RestTemplate REST_TEMPLATE = new RestTemplate();
+    private static final RestClient REST_CLIENT = RestClient.create();
     private static final String LOCAL_API_URL = "https://openapi.naver.com/v1/search/local.json";
 
     private final String clientId;
@@ -46,11 +43,6 @@ public final class NaverRestaurantSearchSource implements RestaurantSearchSource
             return Optional.empty();
         }
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.set("X-Naver-Client-Id", clientId);
-            headers.set("X-Naver-Client-Secret", clientSecret);
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-
             var url = UriComponentsBuilder.fromUriString(LOCAL_API_URL)
                     .queryParam("query", "음식점")
                     .queryParam("display", 5)
@@ -59,8 +51,12 @@ public final class NaverRestaurantSearchSource implements RestaurantSearchSource
                     .build()
                     .toUriString();
 
-            var response = REST_TEMPLATE.exchange(url, HttpMethod.GET, entity, NaverLocalResponse.class);
-            NaverLocalResponse body = response.getBody();
+            NaverLocalResponse body = REST_CLIENT.get()
+                    .uri(url)
+                    .header("X-Naver-Client-Id", clientId)
+                    .header("X-Naver-Client-Secret", clientSecret)
+                    .retrieve()
+                    .body(NaverLocalResponse.class);
             if (body == null || body.items() == null || body.items().isEmpty()) {
                 return Optional.empty();
             }

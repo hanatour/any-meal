@@ -8,7 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +31,7 @@ class GoogleRestaurantSearchSourceTest {
     @Test
     @DisplayName("API 키가 없으면 Google 검색을 건너뛴다")
     void searchNear_returnsEmpty_whenApiKeyMissing() {
-        GoogleRestaurantSearchSource source = new GoogleRestaurantSearchSource(new RestTemplate(), "");
+        GoogleRestaurantSearchSource source = new GoogleRestaurantSearchSource(RestClient.create(), "");
 
         Optional<Restaurant> result = source.searchNear("127.0", "37.5");
 
@@ -41,9 +41,9 @@ class GoogleRestaurantSearchSourceTest {
     @Test
     @DisplayName("Nearby Search 응답을 Restaurant로 매핑한다")
     void searchNear_mapsResponseToRestaurant() {
-        RestTemplate restTemplate = new RestTemplate();
-        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
-        GoogleRestaurantSearchSource source = new GoogleRestaurantSearchSource(restTemplate, "test-key");
+        RestClient.Builder restClientBuilder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restClientBuilder).build();
+        GoogleRestaurantSearchSource source = new GoogleRestaurantSearchSource(restClientBuilder.build(), "test-key");
         double longitude = 127.0;
         double latitude = 37.5;
 
