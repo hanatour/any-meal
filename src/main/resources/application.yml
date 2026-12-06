@@ -7,6 +7,17 @@ server:
       directory: ./logs/
     basedir: .
 
+management:
+  opentelemetry:
+    resource-attributes:
+      service.name: ${OTEL_SERVICE_NAME:any-meal}
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:https://in-otel.hyperdx.io/v1/traces}
+          headers:
+            authorization: ${HYPERDX_API_KEY:}
+
 anymeal:
   kakao-restapi-key: # Inject by environment variable
   google-api-key: # Inject by environment variable
