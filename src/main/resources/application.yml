@@ -8,21 +8,28 @@ server:
     basedir: .
 
 management:
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      zipkin:
+        enabled: false
   opentelemetry:
     resource-attributes:
       service.name: ${OTEL_SERVICE_NAME:any-meal}
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:https://in-otel.hyperdx.io}
+      compression: gzip
+      headers:
+        authorization: ${HYPERDX_API_KEY:}
     tracing:
       export:
         otlp:
-          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:https://in-otel.hyperdx.io/v1/traces}
-          headers:
-            authorization: ${HYPERDX_API_KEY:}
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:}
     logging:
       export:
         otlp:
-          endpoint: ${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:https://in-otel.hyperdx.io/v1/logs}
-          headers:
-            authorization: ${HYPERDX_API_KEY:}
+          endpoint: ${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:}
 
 anymeal:
   kakao-restapi-key: # Inject by environment variable
