@@ -17,6 +17,12 @@ management:
           endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:https://in-otel.hyperdx.io/v1/traces}
           headers:
             authorization: ${HYPERDX_API_KEY:}
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_LOGS_ENDPOINT:https://in-otel.hyperdx.io/v1/logs}
+          headers:
+            authorization: ${HYPERDX_API_KEY:}
 
 anymeal:
   kakao-restapi-key: # Inject by environment variable
